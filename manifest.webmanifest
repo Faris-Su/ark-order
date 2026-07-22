@@ -1,0 +1,13 @@
+{
+  "name": "2026 鹰角嘉年华代购",
+  "short_name": "嘉年华代购",
+  "description": "2026 鹰角嘉年华周边代购点单页",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f7fbfb",
+  "theme_color": "#13b7c7",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

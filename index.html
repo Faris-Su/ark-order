@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#13b7c7">
+  <meta name="description" content="2026 鹰角嘉年华周边代购点单页">
+  <meta name="robots" content="noindex,nofollow">
+  <title>2026鹰角嘉年华代购</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="gift.css?v=1"><link rel="stylesheet" href="detail.css?v=1">
+</head>
+<body>
+  <header><div class="brand"><span class="logo">◆</span><div><b>2026 鹰角嘉年华代购</b><small>现场贩售 · 点单版</small></div></div><button class="cart-button" id="openCart">购物车 <i id="cartCount">0</i></button></header>
+  <main>
+    <section class="hero"><div><p>ARKNIGHTS · HYPERGRYPH FESTIVAL</p><h1>像点餐一样<br>选你想要的周边</h1><span>7月30日 — 8月2日 · 上海国展中心</span></div><img src="IMG_7367.JPG" alt="嘉年华现场贩售海报"></section>
+    <section class="profile"><label>你的群昵称 <input id="nickname" maxlength="20" placeholder="例如：Faris"></label><span>填写后加入购物车即可提交</span></section>
+    <section class="toolbar"><div class="search"><span>⌕</span><input id="search" placeholder="搜索商品，例如：立牌、徽章"></div><button onclick="location.href='gifts.html'" class="link-button">满赠计算</button><button id="showOrders" class="link-button">我的订单</button></section>
+    <nav id="categories"></nav><section id="productList" class="products"></section>
+  </main>
+  <aside id="cart" class="drawer" aria-hidden="true"><div class="drawer-head"><h2>购物车</h2><button class="icon-button close">×</button></div><div id="cartItems"></div><div class="cart-foot"><div><span>合计</span><strong id="cartTotal">¥0</strong></div><div id="giftInfo" class="gift-info"></div><button id="checkout">提交订单</button><small>提交后请点击「复制订单文本」，再将订单发送给代购管理员确认。</small></div></aside>
+  <div id="modal" class="modal" aria-hidden="true"><div class="modal-card"><button class="icon-button close">×</button><div id="modalBody"></div></div></div>
+  <div id="toast" role="status"></div><script src="app.js?v=6"></script>
+</body></html>
