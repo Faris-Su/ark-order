@@ -21,9 +21,134 @@ function add(p,option,qty){let row=cart.find(x=>x.id===p.id&&x.option===option);
 function giftText(total){return total>=GIFT_THRESHOLD?`满赠已达成：${GIFT_NAME} ×1`:`再购 ${money(GIFT_THRESHOLD-total)}，即可获赠${GIFT_NAME} ×1`}
 function renderCart(){let total=0,count=0;$('#cartItems').innerHTML=cart.length?cart.map((x,index)=>{let p=products[x.id],sum=p.price*x.qty;total+=sum;count+=x.qty;return `<div class="cart-row"><b>${p.name}</b><small>${x.option||'无款式备注'}</small><div class="row-bottom"><div class="counter"><button data-change="${index}" data-delta="-1">−</button><strong>${x.qty}</strong><button data-change="${index}" data-delta="1">+</button></div><span>${money(sum)} <button class="remove" data-remove="${index}">删除</button></span></div></div>`}).join(''):'<p class="empty">购物车还是空的<br>去选些周边吧</p>';$('#cartTotal').textContent=money(total);$('#cartCount').textContent=count;$('#giftInfo').textContent=giftText(total);$('#giftInfo').classList.toggle('qualified',total>=GIFT_THRESHOLD);document.querySelectorAll('[data-change]').forEach(b=>b.onclick=()=>{let r=cart[+b.dataset.change];r.qty+=+b.dataset.delta;if(r.qty<1)cart.splice(+b.dataset.change,1);save()});document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.remove,1);save()})}
 function openModal(){$('#modal').classList.add('open');$('#modal').setAttribute('aria-hidden','false')}function closeModal(){$('#modal').classList.remove('open');$('#modal').setAttribute('aria-hidden','true')}
-function orderText(o){return `【2026鹰角嘉年华代购订单】\n昵称：${o.name}\n订单号：${o.id}\n提交时间：${o.time}\n\n${o.items.map(x=>{let p=products[x.id];return `${p.name}${x.option?'（'+x.option+'）':''} × ${x.qty}  ${money(p.price*x.qty)}`}).join('\n')}\n\n合计：${money(o.total)}\n满赠：${o.total>=GIFT_THRESHOLD?GIFT_NAME+' ×1':'未达满赠（满'+money(GIFT_THRESHOLD)+'）'}\n请管理员确认库存与付款方式。`}
-function checkout(){let name=$('#nickname').value.trim();if(!name)return toast('请先填写群昵称');if(!cart.length)return toast('购物车还是空的');let o={id:'HF'+Date.now().toString().slice(-6),name,time:new Date().toLocaleString('zh-CN',{hour12:false}),items:cart.map(x=>({...x,name:products[x.id].name,price:products[x.id].price})),total:cart.reduce((s,x)=>s+products[x.id].price*x.qty,0)};let orders=JSON.parse(localStorage.getItem('ark-orders')||'[]');orders.unshift(o);localStorage.setItem('ark-orders',JSON.stringify(orders));cart=[];save();closeCart();showConfirmation(o)}
+function orderText(o){return `【2026鹰角嘉年华代购订单】\n昵称：${o.name || o.nickname}\n订单号：${o.id}\n提交时间：${o.time || new Date(o.created_at).toLocaleString('zh-CN')}\n\n${o.items.map(x=>{let p=products[x.id];return `${p.name}${x.option?'（'+x.option+'）':''} × ${x.qty}  ${money(p.price*x.qty)}`}).join('\n')}\n\n合计：${money(o.total)}\n满赠：${o.total>=GIFT_THRESHOLD?GIFT_NAME+' ×1':'未达满赠（满'+money(GIFT_THRESHOLD)+'）'}\n请管理员确认库存与付款方式。`}
+async function checkout(){
+    let name=$('#nickname').value.trim();
+
+    if(!name)
+        return toast('请先填写群昵称');
+
+    if(!cart.length)
+        return toast('购物车还是空的');
+
+    let total = cart.reduce(
+        (s,x)=>s+products[x.id].price*x.qty,
+        0
+    );
+
+    let items = cart.map(x=>({
+        id:x.id,
+        name:products[x.id].name,
+        option:x.option,
+        qty:x.qty,
+        price:products[x.id].price
+    }));
+
+    // 写入 Supabase
+    const { data, error } = await supabaseClient
+        .from("orders")
+        .insert({
+            nickname:name,
+            items:items,
+            total:total
+        })
+        .select()
+        .single();
+
+
+    if(error){
+        console.error(error);
+        toast("提交失败："+error.message);
+        return;
+    }
+
+
+    // 生成显示用订单
+    let o={
+        id:data.id,
+        name:name,
+        time:new Date().toLocaleString('zh-CN',{
+            hour12:false
+        }),
+        items:items,
+        total:total
+    };
+
+
+    cart=[];
+    save();
+    closeCart();
+
+    showConfirmation(o);
+}
 function showConfirmation(o){$('#modalBody').innerHTML=`<h2 class="detail-title">订单已生成 ✓</h2><p class="detail-note">请复制下面的订单内容，发送给代购管理员确认。订单也会暂存在此浏览器的“我的订单”中。</p><pre class="order">${orderText(o)}</pre><button class="secondary" id="copyOrder">复制订单文本</button>`;$('#copyOrder').onclick=async()=>{try{await navigator.clipboard.writeText(orderText(o));toast('订单已复制')}catch{toast('请手动选中复制')}};openModal()}
-function showOrders(){let orders=JSON.parse(localStorage.getItem('ark-orders')||'[]');$('#modalBody').innerHTML=`<h2 class="detail-title">我的订单</h2><div class="orders">${orders.length?orders.map(o=>`<div class="order"><h3>${o.name} · ${o.id}</h3><small>${o.time} · ${money(o.total)}</small><pre>${orderText(o)}</pre><button class="secondary" data-copy="${o.id}">复制此订单</button></div>`).join(''):'<p class="empty">暂时没有订单</p>'}</div>`;document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{let o=orders.find(x=>x.id===b.dataset.copy);await navigator.clipboard.writeText(orderText(o));toast('订单已复制')});openModal()}
+async function showOrders(){
+
+    let nickname = $('#nickname').value.trim();
+
+    if(!nickname){
+        toast('请先填写群昵称');
+        return;
+    }
+
+
+    let {data,error}=await supabaseClient
+        .from('orders')
+        .select('*')
+        .eq('nickname', nickname)
+        .order('created_at',{ascending:false});
+
+
+    if(error){
+        toast('订单读取失败');
+        console.log(error);
+        return;
+    }
+
+
+    $('#modalBody').innerHTML=
+    `
+    <h2 class="detail-title">我的订单</h2>
+
+    <div class="orders">
+
+    ${
+    data.length?
+
+    data.map(o=>`
+
+    <div class="order">
+
+        <h3>${o.nickname}</h3>
+
+        <small>
+        ${new Date(o.created_at).toLocaleString()}
+        · ¥${o.total}
+        </small>
+
+
+        <pre>
+${o.items.map(x=>
+`${x.name}${x.option?'（'+x.option+'）':''} × ${x.qty} ¥${x.price*x.qty}`
+).join('\n')}
+        </pre>
+
+    </div>
+
+    `).join('')
+
+    :
+
+    '<p class="empty">暂时没有订单</p>'
+
+    }
+
+    </div>
+    `;
+
+
+    openModal();
+
+}
 function closeCart(){$('#cart').classList.remove('open');$('#cart').setAttribute('aria-hidden','true')}function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),1800)}
 $('#openCart').onclick=()=>{$('#cart').classList.add('open');$('#cart').setAttribute('aria-hidden','false')};$('#checkout').onclick=checkout;$('#showOrders').onclick=showOrders;$('#search').oninput=renderProducts;document.querySelectorAll('.close').forEach(b=>b.onclick=()=>{closeModal();closeCart()});$('#modal').onclick=e=>{if(e.target===$('#modal'))closeModal()};$('#nickname').value=localStorage.getItem('ark-name')||'';$('#nickname').oninput=e=>localStorage.setItem('ark-name',e.target.value);renderCats();renderProducts();renderCart();
